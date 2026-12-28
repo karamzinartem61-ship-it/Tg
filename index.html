@@ -1,0 +1,61 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>для тебя 🌸</title>
+<meta name="claude:search" content="Открытка с ASCII-анимацией: по нажатию кнопки распускается красная роза из букв, вращается и рассыпается на лепестки. Подарок-сюрприз для любимого человека.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#14040a;color-scheme:dark}
+body{font-family:ui-monospace,Menlo,Consolas,monospace;color:#f3cdd3}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#t{position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);left:0;right:0;text-align:center;font-size:18px;opacity:.8}
+#b{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:inherit;font-size:20px;color:#fff;background:#8d1730;border:1px solid #e8788c;border-radius:12px;padding:16px 44px}
+</style></head><body>
+<canvas id="c"></canvas><div id="t"></div><button id="b">открыть 🌸</button>
+<script src="scene.js"></script>
+<script>
+const TEXT=SCENE.title,WORD=SCENE.word;
+const c=document.getElementById('c'),g=c.getContext('2d'),t=document.getElementById('t'),b=document.getElementById('b');
+let W,H,cols,rows,cw,S,start=null;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);S=Math.min(W*.96,H*.72,560);cw=S/76;cols=rows=76}
+size();onresize=size;
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+const parts=Array.from({length:50},()=>[Math.random(),Math.random(),Math.random()*6]);
+function shape(bloom,yaw){
+ const zb=new Float32Array(cols*rows).fill(-1e9),col=new Float32Array(cols*rows);
+ SCENE.draw(bloom,(x,y,h,light)=>{
+  const rx=x*Math.cos(yaw)-y*Math.sin(yaw),ry=x*Math.sin(yaw)+y*Math.cos(yaw);
+  const px=Math.round(cols/2+rx*cols*.54),py=Math.round(rows/2+(ry*.93-h*.36)*cols*.54+3);
+  if(px<0||py<0||px>=cols||py>=rows)return;
+  const q=py*cols+px,depth=h*.93+ry*.36;
+  if(depth>zb[q]){zb[q]=depth;col[q]=Math.max(.05,light)}
+ });
+ return col;
+}
+function draw(now){
+ requestAnimationFrame(draw);
+ const T=start===null?-1:(now-start)/1000;
+ const bg=g.createRadialGradient(W/2,H/2,0,W/2,H/2,H*.6);bg.addColorStop(0,'#4a0d1e');bg.addColorStop(1,'#14040a');
+ g.fillStyle=bg;g.fillRect(0,0,W,H);
+ g.fillStyle='#e8788c';
+ for(const p of parts){g.globalAlpha=.35;g.fillRect((p[0]*W+Math.sin(now/1500+p[2])*20),(p[1]*H+now*.012)%H,3,3)}
+ g.globalAlpha=1;
+ if(T<0)return;
+ t.textContent=TEXT.slice(0,Math.floor(T*8))+(T%1<.5?'|':' ');
+ const col=shape(ease((T-.6)/4.5),T*.22),out=ease((T-12)/2.5);
+ const ox=(W-S)/2,oy=(H-S)/2;
+ g.font=`bold ${cw*1.5}px ui-monospace,monospace`;g.textAlign='center';g.textBaseline='middle';
+ for(let q=0;q<col.length;q++){const s=col[q];if(!s)continue;
+  const x=q%cols,y=q/cols|0,rnd=(Math.sin(q*12.9)*43758)%1;
+  const X=ox+x*cw+out*rnd*140,Y=oy+y*cw-out*(.3+Math.abs(rnd))*120;
+  const hi=s>1,li=hi?72:12+s*40;
+  g.globalAlpha=(1-out)*Math.min(1,T);
+  if(!out){g.fillStyle=`hsl(${SCENE.hue},70%,${li*.6}%)`;g.fillRect(X,Y,cw+.5,cw+.5)}
+  g.fillStyle=`hsl(${SCENE.hue},75%,${li+14}%)`;
+  g.fillText(WORD[(x+y*3)%WORD.length],X+cw/2,Y+cw/2);
+ }
+ g.globalAlpha=1;
+ if(T>14.5&&b.hidden){b.hidden=false;b.textContent='ещё раз 🌸';b.style.top='50%'}
+}
+b.onclick=()=>{start=performance.now();b.hidden=true};
+requestAnimationFrame(draw);
+b.onclick();
+</script></body></html>
