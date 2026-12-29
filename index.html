@@ -1,61 +1,61 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>для тебя 🌸</title>
-<meta name="claude:search" content="Открытка с ASCII-анимацией: по нажатию кнопки распускается красная роза из букв, вращается и рассыпается на лепестки. Подарок-сюрприз для любимого человека.">
+<title>🎁</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#14040a;color-scheme:dark}
-body{font-family:ui-monospace,Menlo,Consolas,monospace;color:#f3cdd3}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#t{position:fixed;top:calc(env(safe-area-inset-top,0px) + 24px);left:0;right:0;text-align:center;font-size:18px;opacity:.8}
-#b{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:inherit;font-size:20px;color:#fff;background:#8d1730;border:1px solid #e8788c;border-radius:12px;padding:16px 44px}
+html,body{margin:0;height:100%;overflow:hidden;background:#140b2e;touch-action:none;user-select:none;-webkit-user-select:none}
+video,canvas{position:fixed;inset:0;width:100%;height:100%}
+video{object-fit:contain}
+#m{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:2;background:#0006;color:#fff;border:0;border-radius:20px;width:38px;height:38px;font-size:17px}
+#b{position:fixed;left:0;right:0;bottom:11%;text-align:center;color:#ffe9f0;font:bold 18px monospace;text-shadow:0 0 10px #ff6f96;transition:opacity .4s;animation:p 1.1s ease-in-out infinite alternate}
+@keyframes p{to{transform:translateY(-8px)}}
 </style></head><body>
-<canvas id="c"></canvas><div id="t"></div><button id="b">открыть 🌸</button>
-<script src="scene.js"></script>
+<video id="v" src="card.mp4" poster="poster.jpg" muted playsinline preload="auto"></video>
+<canvas id="c"></canvas>
+<div id="b"></div>
+<audio id="a" src="music.mp3" loop preload="auto"></audio>
+<button id="m" hidden>🔊</button>
 <script>
-const TEXT=SCENE.title;
-const c=document.getElementById('c'),g=c.getContext('2d'),t=document.getElementById('t'),b=document.getElementById('b');
-let W,H,cols,rows,cw,S,start=null;
-function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);
- S=Math.min(W*.98,H*.5);cols=100;cw=S/cols;rows=Math.min(170,Math.floor(H*.86/cw))}
-size();onresize=size;
-const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
-const parts=Array.from({length:50},()=>[Math.random(),Math.random(),Math.random()*6]);
-function shape(T){
- const zb=new Float32Array(cols*rows).fill(-1e9),col=new Float32Array(cols*rows),id=new Uint8Array(cols*rows);
- SCENE.draw(T,(x,y,depth,light,f)=>{
-  const px=Math.round(cols/2+x*cols/2),py=Math.round(rows/2+y*cols/2);
-  if(px<0||py<0||px>=cols||py>=rows)return;
-  const q=py*cols+px;
-  if(depth>zb[q]){zb[q]=depth;col[q]=Math.max(.05,light);id[q]=f}
- });
- return {col,id};
+const v=document.getElementById('v'),b=document.getElementById('b'),c=document.getElementById('c'),g=c.getContext('2d');
+// шаги: откуда играть, где остановиться и ждать её, подсказка
+const STEPS=[
+ {from:1.4,to:7.5,hint:'✨ коснись подарка ✨'},
+ {from:7.5,to:9.1,hint:'♥ сломай печать ♥'},
+ {from:9.1,to:null,hint:'⬆ потяни письмо вверх ⬆'}];
+const LOOP=4,LOOPS=[27,31,35,39];
+let loop=null,step=0,busy=false,stopAt=null,startY=0,parts=[];
+function wait(){busy=false;loop=LOOPS[step];v.currentTime=loop;v.play().catch(()=>{});b.textContent=STEPS[step].hint;b.style.opacity=1}
+function go(){
+ const s=STEPS[step];busy=true;loop=null;stopAt=s.to===null?27:s.to;v.currentTime=s.from;b.style.opacity=0;
+ v.play().catch(()=>{wait()});
 }
-function draw(now){
- requestAnimationFrame(draw);
- const T=start===null?-1:(now-start)/1000;
- const bg=g.createRadialGradient(W/2,H/2,0,W/2,H/2,H*.6);bg.addColorStop(0,'#4a0d1e');bg.addColorStop(1,'#14040a');
- g.fillStyle=bg;g.fillRect(0,0,W,H);
- g.fillStyle='#e8788c';
- for(const p of parts){g.globalAlpha=.35;g.fillRect((p[0]*W+Math.sin(now/1500+p[2])*20),(p[1]*H+now*.012)%H,3,3)}
+function burst(x,y,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*5,vy:-Math.random()*5-1,life:1,ch:'♥✦*'[i%3]})}
+const a=document.getElementById('a'),m=document.getElementById('m');a.volume=.6;
+m.addEventListener('pointerup',e=>{e.stopPropagation();a.muted=!a.muted;m.textContent=a.muted?'🔇':'🔊'});
+addEventListener('pointerdown',e=>{startY=e.clientY;burst(e.clientX,e.clientY,8)});
+addEventListener('pointerup',e=>{
+ if(step>=STEPS.length){if(loop!==null&&e.clientY>innerHeight*.85){step=0;wait()}return}
+ if(a.paused){a.play().catch(()=>{});m.hidden=false}
+ if(busy)return;
+ // письмо можно вытянуть свайпом, а можно просто коснуться
+ if(step===2&&e.clientY-startY>30)return;
+ if(navigator.vibrate)navigator.vibrate(30);
+ go();
+});
+v.addEventListener('loadedmetadata',()=>wait(),{once:true});
+const snow=Array.from({length:60},()=>[Math.random(),Math.random(),Math.random()*6,14+Math.random()*30]);
+function frame(t){
+ requestAnimationFrame(frame);
+ if(busy&&v.currentTime>=stopAt-.03){
+  step++;
+  if(step<STEPS.length)wait();else{busy=false;loop=LOOPS[3];v.currentTime=loop}
+ }else if(loop!==null&&!v.seeking&&v.currentTime>=loop+LOOP-.06)v.currentTime=loop;
+ if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
+ g.clearRect(0,0,c.width,c.height);g.font='11px monospace';g.fillStyle='#ebf4ffcc';
+ for(const [x,y,p,s] of snow)g.fillText(p<2?'*':'·',x*c.width+Math.sin(t/1000+p)*12,(y*c.height+t/1000*s)%c.height);
+ g.font='18px monospace';
+ parts=parts.filter(p=>p.life>0);
+ for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.life-=.02;g.globalAlpha=Math.max(0,p.life);g.fillStyle='#ff7aa2';g.fillText(p.ch,p.x,p.y)}
  g.globalAlpha=1;
- if(T<0)return;
- t.textContent=TEXT.slice(0,Math.floor(T*8))+(T%1<.5?'|':' ');
- const {col,id}=shape(T),out=ease((T-12)/2.5);
- const ox=(W-S)/2,oy=(H-rows*cw)/2+20;
- g.font=`bold ${cw*1.6}px ui-monospace,monospace`;g.textAlign='center';g.textBaseline='middle';
- for(let q=0;q<col.length;q++){const s=col[q];if(!s)continue;
-  const x=q%cols,y=q/cols|0,rnd=(Math.sin(q*12.9)*43758)%1;
-  const X=ox+x*cw+out*rnd*140,Y=oy+y*cw-out*(.3+Math.abs(rnd))*120;
-  const F=SCENE.flowers[id[q]],hi=s>1,li=hi?72:12+s*40;
-  g.globalAlpha=(1-out)*Math.min(1,T);
-  if(!out){g.fillStyle=`hsl(${F.hue},${F.sat}%,${li*.6}%)`;g.fillRect(X,Y,cw+.5,cw+.5)}
-  g.fillStyle=`hsl(${F.hue},${F.sat}%,${li+14}%)`;
-  g.fillText(F.word[(x+y*3)%F.word.length],X+cw/2,Y+cw/2);
- }
- g.globalAlpha=1;
- if(T>14.5&&b.hidden){b.hidden=false;b.textContent='ещё раз 🌸';b.style.top='50%'}
 }
-b.onclick=()=>{start=performance.now();b.hidden=true};
-requestAnimationFrame(draw);
-b.onclick();
+b.textContent=STEPS[0].hint;requestAnimationFrame(frame);
 </script></body></html>
